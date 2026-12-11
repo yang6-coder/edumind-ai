@@ -15,7 +15,7 @@ import {
   UserOutlined,
 } from '@ant-design/icons';
 import { useLearningStore } from '../store/useLearningStore';
-import { loadStats } from '@/lib/study-stats';
+import { formatDuration } from '@/lib/study-stats';
 import { useThemeMode } from './Providers';
 
 const navItems = [
@@ -40,7 +40,6 @@ export function AppShell({ title, subtitle, activeKey, extra, floating, children
   const { mode, toggle } = useThemeMode();
   const totalStudyTime = useLearningStore((s) => s.totalStudyTime);
   const [user, setUser] = useState<{ nickname?: string; phone?: string } | null>(null);
-  const [statsHours, setStatsHours] = useState(0);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -66,14 +65,10 @@ export function AppShell({ title, subtitle, activeKey, extra, floating, children
     router.replace('/login');
   };
 
-  // 学习时长统一取本地统计，避免与侧边栏目标不一致
-  useEffect(() => {
-    setStatsHours(loadStats().totalHours);
-  }, [totalStudyTime]);
-
-  // 本周目标 10 小时
-  const doneHours = statsHours > 0 ? statsHours : totalStudyTime / 60;
-  const percent = Math.min(100, Math.round((doneHours / 10) * 100));
+  // 累计学时：来自 store 的真实累计，只增不减
+  const goalHours = 20;
+  const doneHours = totalStudyTime / 60;
+  const percent = Math.min(100, Math.round((doneHours / goalHours) * 100));
   const hours = doneHours.toFixed(1);
 
   if (!ready) {
@@ -108,10 +103,10 @@ export function AppShell({ title, subtitle, activeKey, extra, floating, children
         <div className="sidebar-bottom">
           <div className="goal-card">
             <div className="goal-title">
-              <span>本周目标</span>
+              <span>累计学时</span>
               <span>{percent}%</span>
             </div>
-            <div className="goal-value">{hours} / 10 小时</div>
+            <div className="goal-value">{formatDuration(totalStudyTime)} / 20 小时</div>
             <div className="goal-bar">
               <span style={{ width: `${percent}%` }} />
             </div>

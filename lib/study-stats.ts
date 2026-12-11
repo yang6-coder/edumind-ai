@@ -74,3 +74,48 @@ export function formatDate(ts: number): string {
   const d = new Date(ts);
   return `${d.getMonth() + 1}月${d.getDate()}日 ${timeStamp(d)}`;
 }
+
+export interface DayPoint {
+  label: string;
+  date: string;
+  minutes: number;
+  hours: number;
+}
+
+const WEEK_LABELS = ['日', '一', '二', '三', '四', '五', '六'];
+
+export function dayKeyOf(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = (date.getMonth() + 1).toString().padStart(2, '0');
+  const d = date.getDate().toString().padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** 取最近 n 天的真实学习记录（没有记录的天为 0），用于趋势图 */
+export function recentDays(log: Record<string, { minutes: number }>, n = 7): DayPoint[] {
+  const out: DayPoint[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = dayKeyOf(d);
+    const minutes = log?.[key]?.minutes ?? 0;
+    out.push({
+      label: WEEK_LABELS[d.getDay()],
+      date: key,
+      minutes,
+      hours: Math.round((minutes / 60) * 10) / 10,
+    });
+  }
+  return out;
+}
+
+export function sumMinutes(log: Record<string, { minutes: number }>): number {
+  return Object.values(log ?? {}).reduce((sum, d) => sum + (d?.minutes ?? 0), 0);
+}
+
+/** 分钟数友好显示：不足 1 小时显示分钟，避免出现“0.0 小时” */
+export function formatDuration(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  if (m < 60) return `${m} 分钟`;
+  return `${(m / 60).toFixed(1)} 小时`;
+}

@@ -18,24 +18,16 @@ import { AppShell } from '../components/AppShell';
 import { StatCard } from '../components/StatCard';
 import { useLearningStore } from '../store/useLearningStore';
 import { courseMap } from '@/lib/data/courses';
-import { defaultStats, loadActivities, loadStats } from '@/lib/study-stats';
+import { dayKeyOf, defaultStats, formatDuration, loadActivities, loadStats, recentDays } from '@/lib/study-stats';
 import type { UserStats } from '@/lib/types';
 
 const { Title, Text } = Typography;
 
-const weekData = [
-  { day: '周一', hours: 1.5 },
-  { day: '周二', hours: 2.2 },
-  { day: '周三', hours: 1.1 },
-  { day: '周四', hours: 3.4 },
-  { day: '周五', hours: 2.6 },
-  { day: '周六', hours: 4.2 },
-  { day: '周日', hours: 2.8 },
-];
+
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { courses, mastered } = useLearningStore();
+  const { courses, mastered, totalStudyTime, dailyLog } = useLearningStore();
   const [stats, setStats] = useState<UserStats>(defaultStats);
   const [activities, setActivities] = useState<string[]>([]);
   const [nickname, setNickname] = useState('同学');
@@ -59,7 +51,9 @@ export default function DashboardPage() {
     .slice(0, 3)
     .map((c) => ({ course: c, meta: courseMap[c.id] }));
 
-  const trendData = weekData.map((d) => ({ label: d.day.replace('周', ''), value: d.hours }));
+  const todayMinutes = dailyLog[dayKeyOf()]?.minutes ?? 0;
+  const totalHours = totalStudyTime / 60;
+  const trendData = recentDays(dailyLog, 7).map((d) => ({ label: d.label, value: d.hours }));
 
   return (
     <AppShell
@@ -70,7 +64,7 @@ export default function DashboardPage() {
       <div className="hero fade-in">
         <h1>欢迎回来，{nickname} 👋</h1>
         <p>
-          已连续学习 {stats.studyDays} 天，累计 {stats.totalHours.toFixed(1)} 小时。今天的推荐是《
+          已连续学习 {stats.studyDays} 天，累计 {formatDuration(totalStudyTime)}（今日 {todayMinutes} 分钟）。今天的推荐是《
           {currentMeta?.title ?? '导数的应用'}》。
         </p>
         <div className="hero-actions">
@@ -107,10 +101,10 @@ export default function DashboardPage() {
         <Col xs={12} md={6}>
           <StatCard
             label="累计学习"
-            value={`${stats.totalHours.toFixed(1)} 小时`}
+            value={formatDuration(totalStudyTime)}
             icon={<ClockCircleOutlined />}
             color="#6d5efc"
-            hint="本周目标 10 小时"
+            hint={`今日 ${todayMinutes} 分钟 · 每日累计`}
           />
         </Col>
         <Col xs={12} md={6}>

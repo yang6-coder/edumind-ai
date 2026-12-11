@@ -18,24 +18,16 @@ import { StatCard } from '../components/StatCard';
 import { useLearningStore } from '../store/useLearningStore';
 import { courseCatalog, courseMap } from '@/lib/data/courses';
 import { achievements } from '@/lib/data/achievements';
-import { defaultStats, formatDate, loadStats } from '@/lib/study-stats';
+import { defaultStats, formatDate, formatDuration, loadStats, recentDays } from '@/lib/study-stats';
 import type { UserStats } from '@/lib/types';
 
 const { Title, Text } = Typography;
 
-const weekData = [
-  { day: '周一', hours: 1.5 },
-  { day: '周二', hours: 2.2 },
-  { day: '周三', hours: 1.1 },
-  { day: '周四', hours: 3.4 },
-  { day: '周五', hours: 2.6 },
-  { day: '周六', hours: 4.2 },
-  { day: '周日', hours: 2.8 },
-];
+
 
 export default function ReportPage() {
   const router = useRouter();
-  const { courses, mastered, notes, quizScores, achievements: unlocked } = useLearningStore();
+  const { courses, mastered, notes, quizScores, achievements: unlocked, totalStudyTime, dailyLog } = useLearningStore();
   const [stats, setStats] = useState<UserStats>(defaultStats);
 
   useEffect(() => {
@@ -46,7 +38,7 @@ export default function ReportPage() {
   const masteredCount = Object.values(mastered).reduce((sum, list) => sum + list.length, 0);
 
 
-  const trendData = weekData.map((d) => ({ label: d.day.replace('周', ''), value: d.hours }));
+  const trendData = recentDays(dailyLog, 7).map((d) => ({ label: d.label, value: d.hours }));
 
   const donutData = [
     { label: '已掌握', value: masteredCount, color: '#8b7dff' },
@@ -64,7 +56,7 @@ export default function ReportPage() {
     <AppShell title="学习报告" subtitle="把努力可视化，才看得见自己的进步" activeKey="/report">
       <Row gutter={[16, 16]}>
         <Col xs={12} md={6}>
-          <StatCard label="累计学习" value={`${stats.totalHours.toFixed(1)} 小时`} icon={<ClockCircleOutlined />} color="#6d5efc" />
+          <StatCard label="累计学习" value={formatDuration(totalStudyTime)} icon={<ClockCircleOutlined />} color="#6d5efc" />
         </Col>
         <Col xs={12} md={6}>
           <StatCard label="连续打卡" value={`${stats.studyDays} 天`} icon={<FireOutlined />} color="#f97316" />

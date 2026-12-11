@@ -33,7 +33,7 @@ export default function LearnPage() {
   const rawId = params?.id;
   const id = Array.isArray(rawId) ? rawId[0] : (rawId ?? '');
 
-  const { courses, mastered, toggleMastered, updateProgress, addStudyTime, unlockAchievement } = useLearningStore();
+  const { courses, mastered, toggleMastered, recordSession, unlockAchievement } = useLearningStore();
   const meta = courseMap[id];
   const course = courses.find((c) => c.id === id);
   const masteredIds = mastered[id] ?? [];
@@ -94,8 +94,8 @@ export default function LearnPage() {
   const finishSession = () => {
     const minutes = Math.max(1, Math.round(seconds / 60));
     setRunning(false);
-    addStudyTime(minutes);
-    updateProgress(meta.id, Math.min(100, course.progress + 10));
+    // 累计：总学时 + 当日记录 + 课程进度（只增不减）
+    recordSession(meta.id, minutes, 10, 10);
     recordStudy(minutes);
     pushActivity(`学习了《${meta.title}》 - ${timeStamp()}`);
     if (new Date().getHours() >= 22) unlock('night-owl');

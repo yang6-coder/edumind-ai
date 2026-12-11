@@ -1155,3 +1155,88 @@ body::after {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ---------- React Flow：深色适配（覆盖 @xyflow 默认白底样式） ---------- */
+.react-flow__node,
+.react-flow__node-default,
+.react-flow__node-input,
+.react-flow__node-output {
+  background: var(--glass-strong) !important;
+  color: var(--text) !important;
+  border: 1px solid rgba(139, 125, 255, 0.5) !important;
+  border-radius: 12px !important;
+  padding: 10px 16px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  box-shadow: 0 0 24px rgba(139, 125, 255, 0.22) !important;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.react-flow__node:hover {
+  box-shadow: 0 0 32px rgba(34, 211, 238, 0.35) !important;
+}
+
+.react-flow__node.selected,
+.react-flow__node-default.selected {
+  border-color: rgba(34, 211, 238, 0.85) !important;
+  box-shadow: 0 0 30px rgba(34, 211, 238, 0.4) !important;
+}
+
+.react-flow__handle {
+  background: var(--primary-2) !important;
+  border: 2px solid var(--bg) !important;
+  width: 9px !important;
+  height: 9px !important;
+}
+
+.react-flow__controls {
+  background: var(--glass-strong) !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+.react-flow__controls-button {
+  background: transparent !important;
+  border-bottom: 1px solid var(--glass-border) !important;
+  color: var(--text) !important;
+  fill: var(--text) !important;
+}
+
+.react-flow__controls-button:hover {
+  background: var(--card-hover) !important;
+}
+
+.react-flow__controls-button svg {
+  fill: var(--text) !important;
+  color: var(--text) !important;
+}
+
+.react-flow__attribution {
+  background: transparent !important;
+  color: var(--text-3) !important;
+  font-size: 11px !important;
+}
+
+.react-flow__attribution a {
+  color: var(--text-3) !important;
+}
+
+.react-flow__edge-path,
+.react-flow__connection-path {
+  stroke: rgba(139, 125, 255, 0.75) !important;
+  stroke-width: 2 !important;
+}
+
+.react-flow__edge.animated path {
+  stroke-dasharray: 6 4;
+}
+
+.react-flow__minimap {
+  background: var(--glass-strong) !important;
+}
+
+.react-flow__panel {
+  color: var(--text-2) !important;
+}
