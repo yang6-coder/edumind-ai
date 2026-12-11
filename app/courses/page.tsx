@@ -77,7 +77,7 @@ export default function CoursesPage() {
           <Row gutter={[16, 16]}>
             {list.map(({ meta, progress }) => (
               <Col xs={24} sm={12} xl={8} key={meta.id}>
-                <div className="course-card" onClick={() => router.push(`/course/${meta.id}`)}>
+                <div className="course-card" onClick={() => router.push(`/learn/${meta.id}`)}>
                   <Space align="start" style={{ justifyContent: 'space-between', width: '100%' }}>
                     <div className="brand-mark" style={{ width: 44, height: 44, fontSize: 18 }}>
                       {meta.title.slice(0, 1)}
@@ -126,7 +126,7 @@ export default function CoursesPage() {
                         icon={<ReadOutlined />}
                         onClick={(e) => {
                           e.stopPropagation();
-                          router.push(`/course/${meta.id}`);
+                          router.push(`/learn/${meta.id}`);
                         }}
                       >
                         {progress >= 100 ? '复习' : progress > 0 ? '继续' : '开始'}

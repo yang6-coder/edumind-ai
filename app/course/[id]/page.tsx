@@ -2,21 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import {
-  Button,
-  Card,
-  Empty,
-  Input,
-  List,
-  Progress,
-  Space,
-  Tabs,
-  Tag,
-  Typography,
-  message,
-} from 'antd';
+import { Button, Card, Empty, Input, List, Progress, Space, Tabs, Tag, Typography, message } from 'antd';
 import {
   ArrowLeftOutlined,
+  ArrowRightOutlined,
   BulbOutlined,
   CheckCircleFilled,
   CheckCircleOutlined,
@@ -25,14 +14,14 @@ import {
   EditOutlined,
   FileTextOutlined,
   PlayCircleOutlined,
-  PauseCircleOutlined,
   TrophyOutlined,
 } from '@ant-design/icons';
 import { AppShell } from '../../components/AppShell';
 import { useLearningStore } from '../../store/useLearningStore';
 import { courseMap } from '@/lib/data/courses';
 import { achievementMap } from '@/lib/data/achievements';
-import { formatDate, pushActivity, recordStudy, timeStamp } from '@/lib/study-stats';
+import { formatDate } from '@/lib/study-stats';
+import { useGoBack } from '@/lib/use-back';
 
 const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -40,27 +29,17 @@ const { TextArea } = Input;
 export default function CourseDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const goBack = useGoBack('/courses');
+
   const rawId = params?.id;
   const id = Array.isArray(rawId) ? rawId[0] : (rawId ?? '');
 
-  const { courses, mastered, notes, quizScores, toggleMastered, updateProgress, addNote, removeNote, addStudyTime, unlockAchievement, visitCourse } =
+  const { courses, mastered, notes, quizScores, toggleMastered, addNote, removeNote, unlockAchievement, visitCourse } =
     useLearningStore();
 
   const meta = courseMap[id];
   const course = courses.find((c) => c.id === id);
   const [draft, setDraft] = useState('');
-  const [running, setRunning] = useState(false);
-  const [seconds, setSeconds] = useState(0);
-
-  useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => clearInterval(timer);
-  }, [running]);
-
-  const clock = `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60)
-    .toString()
-    .padStart(2, '0')}`;
 
   useEffect(() => {
     if (!meta) return;
@@ -89,20 +68,6 @@ export default function CourseDetailPage() {
     }
   };
 
-  // 结束本次学习：记录真实学习时长，并推进 10% 进度
-  const finishSession = () => {
-    if (!meta || !course) return;
-    const minutes = Math.max(1, Math.round(seconds / 60));
-    setRunning(false);
-    addStudyTime(minutes);
-    updateProgress(meta.id, Math.min(100, course.progress + 10));
-    recordStudy(minutes);
-    pushActivity(`学习了《${meta.title}》 - ${timeStamp()}`);
-    if (new Date().getHours() >= 22) unlock('night-owl');
-    setSeconds(0);
-    message.success(`本次学习 ${clock}，已记录 ${minutes} 分钟，进度 +10%`);
-  };
-
   const saveNote = () => {
     if (!meta) return;
     if (!draft.trim()) {
@@ -118,11 +83,11 @@ export default function CourseDetailPage() {
   if (!meta || !course) {
     return (
       <AppShell title="课程详情" activeKey="/courses">
-        <Card style={{ borderRadius: 16 }}>
+        <Card style={{ borderRadius: 18 }}>
           <Empty description="没有找到这门课程" />
           <div style={{ textAlign: 'center', marginTop: 16 }}>
-            <Button type="primary" icon={<ArrowLeftOutlined />} onClick={() => router.push('/courses')}>
-              返回课程库
+            <Button type="primary" icon={<ArrowLeftOutlined />} onClick={goBack}>
+              返回上一页
             </Button>
           </div>
         </Card>
@@ -130,7 +95,7 @@ export default function CourseDetailPage() {
     );
   }
 
-  const pointsTab = (
+  const outlineTab = (
     <div>
       {meta.points.map((p, index) => {
         const done = masteredIds.includes(p.id);
@@ -142,9 +107,7 @@ export default function CourseDetailPage() {
                 <Text strong style={{ fontSize: 15 }}>
                   {p.title}
                 </Text>
-                <Paragraph style={{ margin: '10px 0 0', color: 'var(--text-2)', lineHeight: 1.8 }}>
-                  {p.summary}
-                </Paragraph>
+                <Paragraph style={{ margin: '10px 0 0', color: 'var(--text-2)', lineHeight: 1.8 }}>{p.summary}</Paragraph>
                 {p.formula ? <div className="formula">{p.formula}</div> : null}
                 {p.tips ? (
                   <Space align="start" size={6}>
@@ -183,7 +146,8 @@ export default function CourseDetailPage() {
         </Space>
         {quiz ? (
           <Text>
-            上次成绩：<Text strong style={{ color: quiz.correct === quiz.total ? '#22c55e' : '#f59e0b' }}>
+            上次成绩：
+            <Text strong style={{ color: quiz.correct === quiz.total ? '#22c55e' : '#f59e0b' }}>
               {quiz.correct} / {quiz.total}
             </Text>{' '}
             · {formatDate(quiz.at)}
@@ -220,13 +184,7 @@ export default function CourseDetailPage() {
           renderItem={(item) => (
             <List.Item
               actions={[
-                <Button
-                  key="del"
-                  type="text"
-                  danger
-                  icon={<DeleteOutlined />}
-                  onClick={() => removeNote(item.id)}
-                />,
+                <Button key="del" type="text" danger icon={<DeleteOutlined />} onClick={() => removeNote(item.id)} />,
               ]}
             >
               <List.Item.Meta
@@ -247,38 +205,25 @@ export default function CourseDetailPage() {
       subtitle={meta.slogan}
       activeKey="/courses"
       extra={
-        <Button type="text" icon={<ArrowLeftOutlined />} onClick={() => router.push('/courses')}>
-          返回课程库
+        <Button type="text" icon={<ArrowLeftOutlined />} onClick={goBack}>
+          返回
         </Button>
-      }
-      floating={
-        running ? (
-          <div className="session-bar">
-            <span className="session-dot" />
-            <span>学习中 {clock}</span>
-            <Button size="small" onClick={() => setRunning(false)}>
-              暂停
-            </Button>
-          </div>
-        ) : null
       }
     >
       <Card style={{ borderRadius: 18, marginBottom: 16 }} className="fade-in">
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Space wrap>
-            <Tag color={meta.level === '简单' ? 'green' : meta.level === '困难' ? 'red' : 'gold'}>
-              {meta.level}
-            </Tag>
+            <Tag color={meta.level === '简单' ? 'green' : meta.level === '困难' ? 'red' : 'gold'}>{meta.level}</Tag>
             {meta.tags.map((t) => (
-              <Tag key={t}>
-                {t}
-              </Tag>
+              <Tag key={t}>{t}</Tag>
             ))}
             <Text type="secondary">
               <ClockCircleOutlined /> 约 {Math.round(meta.duration / 60)} 小时
             </Text>
           </Space>
+
           <Paragraph style={{ margin: 0, color: 'var(--text-2)', lineHeight: 1.9 }}>{meta.intro}</Paragraph>
+
           <div>
             <Text strong>学完你将掌握：</Text>
             <ul style={{ margin: '8px 0 0', paddingLeft: 22, lineHeight: 2, color: 'var(--text-2)' }}>
@@ -287,12 +232,21 @@ export default function CourseDetailPage() {
               ))}
             </ul>
           </div>
+
           <div>
-            <Space style={{ justifyContent: 'space-between', width: '100%' }}>
+            <Space style={{ justifyContent: 'space-between', width: '100%', flexWrap: 'wrap' }} size="middle">
               <Text type="secondary">
                 已掌握 {masteredIds.length}/{meta.points.length} 个知识点 · 进度 {course.progress}%
               </Text>
-
+              <Button
+                type="primary"
+                size="large"
+                icon={<PlayCircleOutlined />}
+                onClick={() => router.push(`/learn/${meta.id}`)}
+              >
+                {course.progress > 0 ? '继续学习内容' : '开始学习内容'}
+                <ArrowRightOutlined />
+              </Button>
             </Space>
             <Progress
               percent={course.progress}
@@ -303,45 +257,10 @@ export default function CourseDetailPage() {
         </Space>
       </Card>
 
-      <Card style={{ borderRadius: 18, marginBottom: 16 }} className="fade-in">
-        <Space style={{ justifyContent: 'space-between', width: '100%', flexWrap: 'wrap' }} size="middle">
-          <Space direction="vertical" size={2}>
-            <Text strong style={{ fontSize: 15 }}>
-              学习会话
-            </Text>
-            <Text type="secondary" style={{ fontSize: 12.5 }}>
-              {running
-                ? '正在计时，结束后按实际时长记录并推进进度'
-                : '点「开始学习」开始计时，结束后自动记录时长并推进 10% 进度'}
-            </Text>
-          </Space>
-          <Space size="middle" wrap>
-            <span className={`session-clock${running ? ' running' : ''}`}>{clock}</span>
-            {!running ? (
-              <Button
-                type="primary"
-                size="large"
-                icon={<PlayCircleOutlined />}
-                onClick={() => setRunning(true)}
-              >
-                {seconds > 0 ? '继续计时' : course.progress > 0 ? '继续学习' : '开始学习'}
-              </Button>
-            ) : (
-              <Button size="large" icon={<PauseCircleOutlined />} onClick={() => setRunning(false)}>
-                暂停
-              </Button>
-            )}
-            <Button size="large" icon={<CheckCircleOutlined />} disabled={seconds === 0} onClick={finishSession}>
-              结束并记录
-            </Button>
-          </Space>
-        </Space>
-      </Card>
-
       <Card style={{ borderRadius: 18 }}>
         <Tabs
           items={[
-            { key: 'points', label: `知识点 (${meta.points.length})`, children: pointsTab },
+            { key: 'points', label: `知识点概览 (${meta.points.length})`, children: outlineTab },
             { key: 'quiz', label: '随堂测验', children: quizTab },
             { key: 'notes', label: `我的笔记 (${courseNotes.length})`, children: notesTab },
           ]}

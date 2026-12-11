@@ -10,6 +10,7 @@
 - **随堂测验**：即时判分 + 逐题解析 + 成绩记录
 - **学习笔记**：按课程记录，支持删除
 - **成就体系**：8 个成就，达成即解锁
+- **学习内容**：点开始/继续学习进入，左侧目录逐节阅读，可返回原页面
 - **学习报告**：近 7 天时长、知识点分布、测验记录
 - **AI 助教**：接入通义千问（默认 `qwen-plus`，失败自动降级 `qwen-flash`），真实作答并渲染 Markdown
 - **知识图谱**：React Flow 可视化知识点网络
@@ -61,6 +62,7 @@ app/
 ├── dashboard/page.tsx        # 学习中心（概览）
 ├── courses/page.tsx          # 课程库（搜索 / 筛选）
 ├── course/[id]/page.tsx      # 课程详情（知识点 / 测验 / 笔记）
+├── learn/[id]/page.tsx       # 学习内容（知识点目录 + 逐节阅读 + 学习计时）
 ├── quiz/[id]/page.tsx        # 随堂测验（判分 + 解析）
 ├── assistant/page.tsx        # AI 助教对话
 ├── graph/page.tsx            # 知识图谱
@@ -77,7 +79,8 @@ lib/
 ├── types.ts                  # 共享类型
 ├── data/courses.ts           # 5 门课程 + 知识点 + 题库
 ├── data/achievements.ts      # 成就定义
-└── study-stats.ts            # 学习统计 / 活动记录（localStorage）
+├── study-stats.ts            # 学习统计 / 活动记录（localStorage）
+└── use-back.ts               # 返回上一页（带兜底路由）
 middleware.ts                 # API 路由 JWT 校验
 ```
 

@@ -78,7 +78,7 @@ export default function DashboardPage() {
             size="large"
             style={{ background: '#fff', color: '#5b4bf0', border: 'none', fontWeight: 600 }}
             icon={<ReadOutlined />}
-            onClick={() => current && router.push(`/course/${current.id}`)}
+            onClick={() => current && router.push(`/learn/${current.id}`)}
           >
             {current && current.progress > 0 ? '继续学习' : '开始学习'}
           </Button>
@@ -184,7 +184,7 @@ export default function DashboardPage() {
                 <Button
                   type="primary"
                   size="large"
-                  onClick={() => router.push(`/course/${current.id}`)}
+                  onClick={() => router.push(`/learn/${current.id}`)}
                   icon={<ReadOutlined />}
                 >
                   {current.progress > 0 ? '继续学习' : '开始学习'}
@@ -211,7 +211,7 @@ export default function DashboardPage() {
               renderItem={({ course, meta }) => (
                 <List.Item
                   actions={[
-                    <Button key="go" type="link" onClick={() => router.push(`/course/${course.id}`)}>
+                    <Button key="go" type="link" onClick={() => router.push(`/learn/${course.id}`)}>
                       去学习
                     </Button>,
                   ]}
