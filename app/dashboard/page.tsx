@@ -36,7 +36,7 @@ export default function DashboardPage() {
   const [answer, setAnswer] = useState('');
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('1');
-  const { totalStudyTime, courses, updateProgress, addStudyTime } = useLearningStore();
+  const { totalStudyTime, courses } = useLearningStore();
   const router = useRouter();
   // 用户统计数据（学习天数、时长、积分等）
 const [userStats, setUserStats] = useState(() => {
@@ -65,41 +65,13 @@ useEffect(() => {
     localStorage.setItem('user_stats', JSON.stringify(userStats));
   }
 }, [userStats]);
-// 处理点击“开始学习”/“继续学习”
+// 处理点击“开始学习”/“继续学习”：跳转到课程详情页（知识点模块）
 const handleStartLearning = (course: { id: string; title: string; progress: number }) => {
   if (course.progress >= 100) {
     message.info(`《${course.title}》已经学完了，可以去复习一下～`);
     return;
   }
-
-  // 每次学习推进 10% 进度（写回 Zustand，进度条会立即变化）
-  const nextProgress = Math.min(100, course.progress + 10);
-  updateProgress(course.id, nextProgress);
-
-  // 记录 30 分钟学习时长
-  addStudyTime(30);
-
-  // 更新统计：学习天数+1，积分+10，学习时长+0.5小时
-  setUserStats((prev: typeof userStats) => ({
-    ...prev,
-    studyDays: prev.studyDays + 1,
-    points: prev.points + 10,
-    totalHours: Number((prev.totalHours + 0.5).toFixed(1)),
-  }));
-
-  // 添加一条学习记录
-  const now = new Date();
-  const hours = now.getHours().toString().padStart(2, '0');
-  const minutes = now.getMinutes().toString().padStart(2, '0');
-  const timeStr = `${hours}:${minutes}`;
-  const newRecord = `学习了《${course.title}》 - ${timeStr}`;
-  setRecentActivities(prev => [newRecord, ...prev].slice(0, 10)); // 只保留最近10条
-
-  message.success(
-    nextProgress >= 100
-      ? `恭喜！《${course.title}》已全部学完，进度 100%`
-      : `已开始学习《${course.title}》，当前进度 ${nextProgress}%`
-  );
+  router.push(`/course/${course.id}`);
 };
 
 // 处理AI提问
