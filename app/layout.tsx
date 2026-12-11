@@ -1,24 +1,11 @@
-import { ConfigProvider } from 'antd';
+import { Providers } from './components/Providers';
 import './globals.css';
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" suppressHydrationWarning>
       <body>
-        <ConfigProvider
-          theme={{
-            token: {
-              colorPrimary: '#7c3aed',
-              borderRadius: 8,
-            },
-          }}
-        >
-          {children}
-        </ConfigProvider>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

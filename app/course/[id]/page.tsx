@@ -1,263 +1,289 @@
 'use client';
 
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
-  Layout, Card, Button, Typography, Progress, Tag, Space, Divider, Empty, message,
+  Button,
+  Card,
+  Empty,
+  Input,
+  List,
+  Progress,
+  Space,
+  Tabs,
+  Tag,
+  Typography,
+  message,
 } from 'antd';
 import {
-  ArrowLeftOutlined, ClockCircleOutlined, BulbOutlined, CheckCircleOutlined, BookOutlined,
+  ArrowLeftOutlined,
+  BulbOutlined,
+  CheckCircleFilled,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  FileTextOutlined,
+  TrophyOutlined,
 } from '@ant-design/icons';
+import { AppShell } from '../../components/AppShell';
 import { useLearningStore } from '../../store/useLearningStore';
-import { courseDetails } from '../course-data';
+import { courseMap } from '@/lib/data/courses';
+import { achievementMap } from '@/lib/data/achievements';
+import { formatDate, pushActivity, recordStudy, timeStamp } from '@/lib/study-stats';
 
-const { Header, Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
-
-// 难度标签（与学习中心列表保持一致）
-const levelMap: Record<string, string> = {
-  '1': '中等',
-  '2': '简单',
-  '3': '困难',
-};
+const { TextArea } = Input;
 
 export default function CourseDetailPage() {
   const params = useParams();
   const router = useRouter();
   const rawId = params?.id;
-  const id = Array.isArray(rawId) ? rawId[0] : rawId ?? '';
-  const { courses, updateProgress, addStudyTime } = useLearningStore();
+  const id = Array.isArray(rawId) ? rawId[0] : (rawId ?? '');
 
+  const { courses, mastered, notes, quizScores, toggleMastered, addNote, removeNote, addStudyTime, unlockAchievement, visitCourse } =
+    useLearningStore();
+
+  const meta = courseMap[id];
   const course = courses.find((c) => c.id === id);
-  const detail = id ? courseDetails[id] : undefined;
+  const [draft, setDraft] = useState('');
 
-  const goBack = () => router.push('/dashboard');
+  useEffect(() => {
+    if (!meta) return;
+    visitCourse(meta.id);
+  }, [meta, visitCourse]);
 
-  // 同步更新本地统计（学习天数 / 积分 / 学时 / 最近学习），与学习中心共用同一份 localStorage
-  const recordSession = (title: string) => {
-    if (typeof window === 'undefined') return;
-    try {
-      const raw = localStorage.getItem('user_stats');
-      if (raw) {
-        const s = JSON.parse(raw);
-        localStorage.setItem(
-          'user_stats',
-          JSON.stringify({
-            ...s,
-            studyDays: (s.studyDays ?? 0) + 1,
-            points: (s.points ?? 0) + 10,
-            totalHours: Number(((s.totalHours ?? 0) + 0.5).toFixed(1)),
-          })
-        );
-      }
-      const now = new Date();
-      const stamp = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
-      const rawActs = localStorage.getItem('recent_activities');
-      const acts: string[] = rawActs ? JSON.parse(rawActs) : [];
-      localStorage.setItem(
-        'recent_activities',
-        JSON.stringify([`学习了《${title}》 - ${stamp}`, ...acts].slice(0, 10))
-      );
-    } catch {
-      // 本地存储不可用时忽略，不影响学习
+  const courseNotes = useMemo(() => notes.filter((n) => n.courseId === id), [notes, id]);
+  const masteredIds = mastered[id] ?? [];
+  const quiz = quizScores[id];
+
+  const unlock = (achId: string) => {
+    const ach = achievementMap[achId];
+    if (!ach) return;
+    unlockAchievement(achId);
+    message.success(`🏅 解锁成就：${ach.name}`);
+  };
+
+  const togglePoint = (pointId: string) => {
+    if (!meta) return;
+    const wasMastered = masteredIds.includes(pointId);
+    toggleMastered(meta.id, pointId, meta.points.length);
+    if (!wasMastered) {
+      const nextCount = masteredIds.length + 1;
+      if (nextCount === 1) unlock('first-step');
+      if (nextCount === meta.points.length) unlock('course-finisher');
     }
   };
 
-  const finishSection = () => {
-    if (!course) return;
-    const nextProgress = Math.min(100, course.progress + 10);
-    updateProgress(course.id, nextProgress);
+  const recordStudySession = () => {
+    if (!meta) return;
     addStudyTime(30);
-    recordSession(course.title);
-    message.success(
-      nextProgress >= 100
-        ? `恭喜！《${course.title}》已全部学完`
-        : `已完成本节学习，《${course.title}》进度更新为 ${nextProgress}%`
-    );
-    router.push('/dashboard');
+    recordStudy(30);
+    pushActivity(`学习了《${meta.title}》 - ${timeStamp()}`);
+    if (new Date().getHours() >= 22) unlock('night-owl');
+    message.success('已记录 30 分钟学习，积分 +10');
   };
 
-  if (!course || !detail) {
+  const saveNote = () => {
+    if (!meta) return;
+    if (!draft.trim()) {
+      message.warning('先写点内容再保存吧');
+      return;
+    }
+    addNote(meta.id, meta.title, draft.trim());
+    setDraft('');
+    message.success('笔记已保存');
+    if (notes.filter((n) => n.courseId === meta.id).length + 1 >= 3) unlock('note-keeper');
+  };
+
+  if (!meta || !course) {
     return (
-      <Layout style={{ minHeight: '100vh', background: '#f5f6fa' }}>
-        <Content style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Card style={{ borderRadius: 12, textAlign: 'center', padding: 24 }}>
-            <Empty description="没有找到这个课程" />
-            <Button type="primary" icon={<ArrowLeftOutlined />} onClick={goBack} style={{ marginTop: 16 }}>
-              返回学习中心
+      <AppShell title="课程详情" activeKey="/courses">
+        <Card style={{ borderRadius: 16 }}>
+          <Empty description="没有找到这门课程" />
+          <div style={{ textAlign: 'center', marginTop: 16 }}>
+            <Button type="primary" icon={<ArrowLeftOutlined />} onClick={() => router.push('/courses')}>
+              返回课程库
             </Button>
-          </Card>
-        </Content>
-      </Layout>
+          </div>
+        </Card>
+      </AppShell>
     );
   }
 
-  const level = levelMap[course.id] ?? '中等';
-  const hours = `${Math.round((course.duration / 60) * 10) / 10}h`;
+  const pointsTab = (
+    <div>
+      {meta.points.map((p, index) => {
+        const done = masteredIds.includes(p.id);
+        return (
+          <div className="kp-card fade-in" key={p.id}>
+            <Space align="start" style={{ justifyContent: 'space-between', width: '100%' }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <span className="kp-index">{index + 1}</span>
+                <Text strong style={{ fontSize: 15 }}>
+                  {p.title}
+                </Text>
+                <Paragraph style={{ margin: '10px 0 0', color: 'var(--text-2)', lineHeight: 1.8 }}>
+                  {p.summary}
+                </Paragraph>
+                {p.formula ? <div className="formula">{p.formula}</div> : null}
+                {p.tips ? (
+                  <Space align="start" size={6}>
+                    <BulbOutlined style={{ color: '#f59e0b', marginTop: 4 }} />
+                    <Text type="secondary" style={{ fontSize: 13 }}>
+                      {p.tips}
+                    </Text>
+                  </Space>
+                ) : null}
+              </div>
+              <Button
+                type={done ? 'primary' : 'default'}
+                icon={done ? <CheckCircleFilled /> : <CheckCircleOutlined />}
+                onClick={() => togglePoint(p.id)}
+              >
+                {done ? '已掌握' : '标记掌握'}
+              </Button>
+            </Space>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const quizTab = (
+    <Card style={{ borderRadius: 16 }}>
+      <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+        <Space size="middle">
+          <TrophyOutlined style={{ fontSize: 28, color: '#f59e0b' }} />
+          <div>
+            <Title level={5} style={{ margin: 0 }}>
+              随堂测验 · {meta.quiz.length} 题
+            </Title>
+            <Text type="secondary">检验一下知识点掌握情况，答完立刻给出解析</Text>
+          </div>
+        </Space>
+        {quiz ? (
+          <Text>
+            上次成绩：<Text strong style={{ color: quiz.correct === quiz.total ? '#22c55e' : '#f59e0b' }}>
+              {quiz.correct} / {quiz.total}
+            </Text>{' '}
+            · {formatDate(quiz.at)}
+          </Text>
+        ) : (
+          <Text type="secondary">还没有测验记录</Text>
+        )}
+        <Button type="primary" size="large" onClick={() => router.push(`/quiz/${meta.id}`)}>
+          {quiz ? '再测一次' : '开始测验'}
+        </Button>
+      </Space>
+    </Card>
+  );
+
+  const notesTab = (
+    <Card style={{ borderRadius: 16 }}>
+      <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+        <TextArea
+          rows={4}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="记录你的理解、疑问或者公式推导…"
+          maxLength={500}
+          showCount
+        />
+        <div>
+          <Button type="primary" icon={<EditOutlined />} onClick={saveNote}>
+            保存笔记
+          </Button>
+        </div>
+        <List
+          dataSource={courseNotes}
+          locale={{ emptyText: <Empty description="这门课还没有笔记" /> }}
+          renderItem={(item) => (
+            <List.Item
+              actions={[
+                <Button
+                  key="del"
+                  type="text"
+                  danger
+                  icon={<DeleteOutlined />}
+                  onClick={() => removeNote(item.id)}
+                />,
+              ]}
+            >
+              <List.Item.Meta
+                avatar={<FileTextOutlined style={{ fontSize: 18, color: 'var(--primary)' }} />}
+                title={<Text type="secondary" style={{ fontSize: 12 }}>{formatDate(item.createdAt)}</Text>}
+                description={<Text>{item.content}</Text>}
+              />
+            </List.Item>
+          )}
+        />
+      </Space>
+    </Card>
+  );
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#f5f6fa' }}>
-      {/* 顶部：返回 + 课程信息 */}
-      <Header
-        style={{
-          background: '#fff',
-          padding: '0 24px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-          height: 64,
-          lineHeight: '64px',
-        }}
-      >
-        <Space size="middle">
-          <Button type="text" icon={<ArrowLeftOutlined />} onClick={goBack}>
-            返回学习中心
-          </Button>
-          <Divider type="vertical" />
-          <Space>
-            <BookOutlined style={{ color: '#7c3aed' }} />
-            <Title level={4} style={{ margin: 0 }}>
-              {course.title}
-            </Title>
+    <AppShell
+      title={meta.title}
+      subtitle={meta.slogan}
+      activeKey="/courses"
+      extra={
+        <Button type="text" icon={<ArrowLeftOutlined />} onClick={() => router.push('/courses')}>
+          返回课程库
+        </Button>
+      }
+    >
+      <Card style={{ borderRadius: 18, marginBottom: 16 }} className="fade-in">
+        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          <Space wrap>
+            <Tag color={meta.level === '简单' ? 'green' : meta.level === '困难' ? 'red' : 'gold'}>
+              {meta.level}
+            </Tag>
+            {meta.tags.map((t) => (
+              <Tag key={t}>
+                {t}
+              </Tag>
+            ))}
+            <Text type="secondary">
+              <ClockCircleOutlined /> 约 {Math.round(meta.duration / 60)} 小时
+            </Text>
           </Space>
-          <Tag color="purple">{level}</Tag>
-          <Tag icon={<ClockCircleOutlined />} color="blue">
-            {hours}
-          </Tag>
-        </Space>
-        <Space>
-          <Text type="secondary">当前进度</Text>
-          <Progress
-            percent={course.progress}
-            size="small"
-            style={{ width: 160, marginBottom: 0 }}
-            strokeColor={course.progress >= 100 ? '#52c41a' : undefined}
-          />
-        </Space>
-      </Header>
-
-      <Content style={{ padding: '24px 16px 96px' }}>
-        <div style={{ maxWidth: 960, margin: '0 auto' }}>
-          {/* 课程简介 */}
-          <Card
-            style={{ borderRadius: 12, marginBottom: 20 }}
-            title={
-              <Space>
-                <BookOutlined style={{ color: '#7c3aed' }} />
-                <span>课程简介</span>
-              </Space>
-            }
-          >
-            <Paragraph style={{ fontSize: 15, lineHeight: 1.9, marginBottom: 16 }}>{detail.intro}</Paragraph>
+          <Paragraph style={{ margin: 0, color: 'var(--text-2)', lineHeight: 1.9 }}>{meta.intro}</Paragraph>
+          <div>
             <Text strong>学完你将掌握：</Text>
-            <ul style={{ marginTop: 8, marginBottom: 0, paddingLeft: 22, lineHeight: 2 }}>
-              {detail.objectives.map((o) => (
-                <li key={o}>
-                  <Text>{o}</Text>
-                </li>
+            <ul style={{ margin: '8px 0 0', paddingLeft: 22, lineHeight: 2, color: 'var(--text-2)' }}>
+              {meta.objectives.map((o) => (
+                <li key={o}>{o}</li>
               ))}
             </ul>
-          </Card>
-
-          {/* 知识点列表 */}
-          <Title level={4} style={{ margin: '0 0 12px 4px' }}>
-            核心知识点（{detail.points.length} 个）
-          </Title>
-
-          {detail.points.map((p, index) => (
-            <Card
-              key={p.title}
-              style={{ borderRadius: 12, marginBottom: 16 }}
-              title={
-                <Space>
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: 24,
-                      height: 24,
-                      borderRadius: 12,
-                      background: '#f0eaff',
-                      color: '#7c3aed',
-                      fontSize: 13,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {index + 1}
-                  </span>
-                  <span>{p.title.replace(/^\d+\.\s*/, '')}</span>
-                </Space>
-              }
-            >
-              <Paragraph style={{ fontSize: 14, lineHeight: 1.9, marginBottom: p.formula ? 12 : 8 }}>
-                {p.summary}
-              </Paragraph>
-
-              {p.formula && (
-                <div
-                  style={{
-                    background: '#fafafa',
-                    border: '1px solid #f0f0f0',
-                    borderRadius: 8,
-                    padding: '10px 14px',
-                    marginBottom: 12,
-                    fontFamily: 'Menlo, Consolas, monospace',
-                    fontSize: 13,
-                    color: '#444',
-                    overflowX: 'auto',
-                  }}
-                >
-                  {p.formula}
-                </div>
-              )}
-
-              {p.tips && (
-                <Space align="start" size={6}>
-                  <BulbOutlined style={{ color: '#faad14', marginTop: 4 }} />
-                  <Text type="secondary" style={{ fontSize: 13 }}>
-                    {p.tips}
-                  </Text>
-                </Space>
-              )}
-            </Card>
-          ))}
-        </div>
-      </Content>
-
-      {/* 底部操作栏 */}
-      <div
-        style={{
-          position: 'fixed',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: '#fff',
-          borderTop: '1px solid #f0f0f0',
-          padding: '12px 24px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          boxShadow: '0 -2px 8px rgba(0,0,0,0.04)',
-        }}
-      >
-        <Text type="secondary">
-          本节已学习 {course.progress}%（每次完成 +10%，累计 {Math.round(course.duration / 60)} 小时课程）
-        </Text>
-        <Space>
-          <Button icon={<ArrowLeftOutlined />} onClick={goBack}>
-            返回
-          </Button>
-          <Button
-            type="primary"
-            icon={<CheckCircleOutlined />}
-            onClick={finishSection}
-            disabled={course.progress >= 100}
-          >
-            {course.progress >= 100 ? '本节已完成' : '完成本节学习（+10%）'}
-          </Button>
+          </div>
+          <div>
+            <Space style={{ justifyContent: 'space-between', width: '100%' }}>
+              <Text type="secondary">
+                已掌握 {masteredIds.length}/{meta.points.length} 个知识点 · 进度 {course.progress}%
+              </Text>
+              <Button onClick={recordStudySession} icon={<ClockCircleOutlined />}>
+                记录 30 分钟学习
+              </Button>
+            </Space>
+            <Progress
+              percent={course.progress}
+              strokeColor={{ from: '#6d5efc', to: '#22d3ee' }}
+              status={course.progress >= 100 ? 'success' : 'active'}
+            />
+          </div>
         </Space>
-      </div>
-    </Layout>
+      </Card>
+
+      <Card style={{ borderRadius: 18 }}>
+        <Tabs
+          items={[
+            { key: 'points', label: `知识点 (${meta.points.length})`, children: pointsTab },
+            { key: 'quiz', label: '随堂测验', children: quizTab },
+            { key: 'notes', label: `我的笔记 (${courseNotes.length})`, children: notesTab },
+          ]}
+        />
+      </Card>
+    </AppShell>
   );
 }
