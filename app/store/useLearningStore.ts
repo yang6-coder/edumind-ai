@@ -24,10 +24,13 @@ export const useLearningStore = create<LearningState>()(
         { id: '3', title: '机器学习基础', progress: 0, duration: 180 },
       ],
       totalStudyTime: 0,
+      // 直接设置为目标进度（0-100），由调用方决定进度值
       updateProgress: (id, progress) =>
         set((state) => ({
           courses: state.courses.map((c) =>
-            c.id === id ? { ...c, progress: Math.min(100, progress + 10) } : c
+            c.id === id
+              ? { ...c, progress: Math.max(0, Math.min(100, Math.round(progress))) }
+              : c
           ),
         })),
       addStudyTime: (minutes) =>

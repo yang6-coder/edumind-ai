@@ -23,13 +23,20 @@ const { Header, Content, Sider } = Layout;
 const { Title, Text } = Typography;
 const { TabPane } = Tabs;
 
+// 课程的展示信息（进度、时长来自 useLearningStore，这里只放描述和难度）
+const courseMeta: Record<string, { desc: string; difficulty: string }> = {
+  '1': { desc: '极值、凹凸性', difficulty: '中等' },
+  '2': { desc: '基本积分公式', difficulty: '简单' },
+  '3': { desc: '线性回归', difficulty: '困难' },
+};
+
 export default function DashboardPage() {
   const [user, setUser] = useState<any>(null);
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('1');
-  const { totalStudyTime, updateProgress } = useLearningStore();
+  const { totalStudyTime, courses, updateProgress, addStudyTime } = useLearningStore();
   const router = useRouter();
   // 用户统计数据（学习天数、时长、积分等）
 const [userStats, setUserStats] = useState(() => {
@@ -58,17 +65,28 @@ useEffect(() => {
     localStorage.setItem('user_stats', JSON.stringify(userStats));
   }
 }, [userStats]);
-// 处理点击“开始学习”
-const handleStartLearning = (course: { id: string; title: string }) => {
-  // 触发 Zustand 进度更新（按课程 id 匹配）
-  updateProgress(course.id, 0);
+// 处理点击“开始学习”/“继续学习”
+const handleStartLearning = (course: { id: string; title: string; progress: number }) => {
+  if (course.progress >= 100) {
+    message.info(`《${course.title}》已经学完了，可以去复习一下～`);
+    return;
+  }
+
+  // 每次学习推进 10% 进度（写回 Zustand，进度条会立即变化）
+  const nextProgress = Math.min(100, course.progress + 10);
+  updateProgress(course.id, nextProgress);
+
+  // 记录 30 分钟学习时长
+  addStudyTime(30);
+
   // 更新统计：学习天数+1，积分+10，学习时长+0.5小时
   setUserStats((prev: typeof userStats) => ({
     ...prev,
     studyDays: prev.studyDays + 1,
     points: prev.points + 10,
-    totalHours: prev.totalHours + 0.5,
+    totalHours: Number((prev.totalHours + 0.5).toFixed(1)),
   }));
+
   // 添加一条学习记录
   const now = new Date();
   const hours = now.getHours().toString().padStart(2, '0');
@@ -76,7 +94,12 @@ const handleStartLearning = (course: { id: string; title: string }) => {
   const timeStr = `${hours}:${minutes}`;
   const newRecord = `学习了《${course.title}》 - ${timeStr}`;
   setRecentActivities(prev => [newRecord, ...prev].slice(0, 10)); // 只保留最近10条
-  message.success(`继续学习《${course.title}》，进度已更新！`);
+
+  message.success(
+    nextProgress >= 100
+      ? `恭喜！《${course.title}》已全部学完，进度 100%`
+      : `已开始学习《${course.title}》，当前进度 ${nextProgress}%`
+  );
 };
 
 // 处理AI提问
@@ -267,18 +290,27 @@ const PieChart = () => {
                   </Col>
                 ))}
                 <Col span={24}>
-                  <Card title="个性化推荐课程" extra={<Button type="link">查看更多</Button>} style={{ borderRadius: 12 }}>
+                  <Card title="个性化推荐课程" extra={<Button type="link" onClick={() => message.info('更多课程正在接入中，敬请期待～')}>查看更多</Button>} style={{ borderRadius: 12 }}>
                     <List
-                      dataSource={[
-                        { id: '1', title: '导数的应用', desc: '极值、凹凸性', progress: 35, time: '2h', difficulty: '中等' },
-                        { id: '2', title: '不定积分入门', desc: '基本积分公式', progress: 12, time: '1.5h', difficulty: '简单' },
-                        { id: '3', title: '机器学习基础', desc: '线性回归', progress: 0, time: '3h', difficulty: '困难' },
-                      ]}
+                      dataSource={courses.map((c) => ({
+                        id: c.id,
+                        title: c.title,
+                        progress: c.progress,
+                        desc: courseMeta[c.id]?.desc ?? '',
+                        difficulty: courseMeta[c.id]?.difficulty ?? '中等',
+                        time: `${Math.round((c.duration / 60) * 10) / 10}h`,
+                      }))}
                       renderItem={(item) => (
                         <List.Item
                           actions={[
                             <Tooltip title={`难度：${item.difficulty}`}>
-                              <Button type="link" onClick={() => handleStartLearning(item)}>开始学习</Button>
+                              <Button
+                                type="link"
+                                disabled={item.progress >= 100}
+                                onClick={() => handleStartLearning(item)}
+                              >
+                                {item.progress >= 100 ? '已完成' : item.progress > 0 ? '继续学习' : '开始学习'}
+                              </Button>
                             </Tooltip>
                           ]}
                         >
