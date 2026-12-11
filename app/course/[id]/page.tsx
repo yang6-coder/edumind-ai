@@ -24,6 +24,8 @@ import {
   DeleteOutlined,
   EditOutlined,
   FileTextOutlined,
+  PlayCircleOutlined,
+  PauseCircleOutlined,
   TrophyOutlined,
 } from '@ant-design/icons';
 import { AppShell } from '../../components/AppShell';
@@ -41,12 +43,24 @@ export default function CourseDetailPage() {
   const rawId = params?.id;
   const id = Array.isArray(rawId) ? rawId[0] : (rawId ?? '');
 
-  const { courses, mastered, notes, quizScores, toggleMastered, addNote, removeNote, addStudyTime, unlockAchievement, visitCourse } =
+  const { courses, mastered, notes, quizScores, toggleMastered, updateProgress, addNote, removeNote, addStudyTime, unlockAchievement, visitCourse } =
     useLearningStore();
 
   const meta = courseMap[id];
   const course = courses.find((c) => c.id === id);
   const [draft, setDraft] = useState('');
+  const [running, setRunning] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+
+  const clock = `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60)
+    .toString()
+    .padStart(2, '0')}`;
 
   useEffect(() => {
     if (!meta) return;
@@ -75,13 +89,18 @@ export default function CourseDetailPage() {
     }
   };
 
-  const recordStudySession = () => {
-    if (!meta) return;
-    addStudyTime(30);
-    recordStudy(30);
+  // 结束本次学习：记录真实学习时长，并推进 10% 进度
+  const finishSession = () => {
+    if (!meta || !course) return;
+    const minutes = Math.max(1, Math.round(seconds / 60));
+    setRunning(false);
+    addStudyTime(minutes);
+    updateProgress(meta.id, Math.min(100, course.progress + 10));
+    recordStudy(minutes);
     pushActivity(`学习了《${meta.title}》 - ${timeStamp()}`);
     if (new Date().getHours() >= 22) unlock('night-owl');
-    message.success('已记录 30 分钟学习，积分 +10');
+    setSeconds(0);
+    message.success(`本次学习 ${clock}，已记录 ${minutes} 分钟，进度 +10%`);
   };
 
   const saveNote = () => {
@@ -232,6 +251,17 @@ export default function CourseDetailPage() {
           返回课程库
         </Button>
       }
+      floating={
+        running ? (
+          <div className="session-bar">
+            <span className="session-dot" />
+            <span>学习中 {clock}</span>
+            <Button size="small" onClick={() => setRunning(false)}>
+              暂停
+            </Button>
+          </div>
+        ) : null
+      }
     >
       <Card style={{ borderRadius: 18, marginBottom: 16 }} className="fade-in">
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
@@ -262,9 +292,7 @@ export default function CourseDetailPage() {
               <Text type="secondary">
                 已掌握 {masteredIds.length}/{meta.points.length} 个知识点 · 进度 {course.progress}%
               </Text>
-              <Button onClick={recordStudySession} icon={<ClockCircleOutlined />}>
-                记录 30 分钟学习
-              </Button>
+
             </Space>
             <Progress
               percent={course.progress}
@@ -272,6 +300,41 @@ export default function CourseDetailPage() {
               status={course.progress >= 100 ? 'success' : 'active'}
             />
           </div>
+        </Space>
+      </Card>
+
+      <Card style={{ borderRadius: 18, marginBottom: 16 }} className="fade-in">
+        <Space style={{ justifyContent: 'space-between', width: '100%', flexWrap: 'wrap' }} size="middle">
+          <Space direction="vertical" size={2}>
+            <Text strong style={{ fontSize: 15 }}>
+              学习会话
+            </Text>
+            <Text type="secondary" style={{ fontSize: 12.5 }}>
+              {running
+                ? '正在计时，结束后按实际时长记录并推进进度'
+                : '点「开始学习」开始计时，结束后自动记录时长并推进 10% 进度'}
+            </Text>
+          </Space>
+          <Space size="middle" wrap>
+            <span className={`session-clock${running ? ' running' : ''}`}>{clock}</span>
+            {!running ? (
+              <Button
+                type="primary"
+                size="large"
+                icon={<PlayCircleOutlined />}
+                onClick={() => setRunning(true)}
+              >
+                {seconds > 0 ? '继续计时' : course.progress > 0 ? '继续学习' : '开始学习'}
+              </Button>
+            ) : (
+              <Button size="large" icon={<PauseCircleOutlined />} onClick={() => setRunning(false)}>
+                暂停
+              </Button>
+            )}
+            <Button size="large" icon={<CheckCircleOutlined />} disabled={seconds === 0} onClick={finishSession}>
+              结束并记录
+            </Button>
+          </Space>
         </Space>
       </Card>
 

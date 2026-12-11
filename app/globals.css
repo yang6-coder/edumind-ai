@@ -1047,3 +1047,59 @@ body::after {
     stroke-dashoffset: 0;
   }
 }
+
+/* ---------- 学习会话 ---------- */
+.session-clock {
+  font-family: 'JetBrains Mono', Menlo, Consolas, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--text-2);
+  min-width: 78px;
+  text-align: center;
+  transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+.session-clock.running {
+  color: var(--primary-2);
+  text-shadow: 0 0 18px rgba(34, 211, 238, 0.65);
+  animation: clockPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes clockPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+.session-bar {
+  position: fixed;
+  right: 26px;
+  bottom: 24px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--glass-strong);
+  border: 1px solid rgba(34, 211, 238, 0.4);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 0 30px rgba(34, 211, 238, 0.28), var(--shadow);
+  font-size: 13px;
+  color: var(--text);
+  animation: fadeUp 0.35s ease both;
+}
+
+.session-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 12px #34d399;
+  animation: clockPulse 1.4s ease-in-out infinite;
+}

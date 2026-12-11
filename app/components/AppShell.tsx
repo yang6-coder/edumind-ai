@@ -31,10 +31,11 @@ interface AppShellProps {
   subtitle?: string;
   activeKey: string;
   extra?: React.ReactNode;
+  floating?: React.ReactNode;
   children: React.ReactNode;
 }
 
-export function AppShell({ title, subtitle, activeKey, extra, children }: AppShellProps) {
+export function AppShell({ title, subtitle, activeKey, extra, floating, children }: AppShellProps) {
   const router = useRouter();
   const { mode, toggle } = useThemeMode();
   const totalStudyTime = useLearningStore((s) => s.totalStudyTime);
@@ -145,6 +146,7 @@ export function AppShell({ title, subtitle, activeKey, extra, children }: AppShe
           </div>
         </header>
         <div className="page">{children}</div>
+        {floating}
       </div>
     </div>
   );

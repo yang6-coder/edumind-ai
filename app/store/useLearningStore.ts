@@ -67,7 +67,10 @@ export const useLearningStore = create<LearningState>()(
           const percent = total > 0 ? Math.round((next.length / total) * 100) : 0;
           return {
             mastered: { ...state.mastered, [courseId]: next },
-            courses: state.courses.map((c) => (c.id === courseId ? { ...c, progress: percent } : c)),
+            courses: state.courses.map((c) =>
+              // 进度只增不减：取「已掌握比例」与「学习会话累计进度」的较大值
+              c.id === courseId ? { ...c, progress: Math.max(c.progress, percent) } : c
+            ),
           };
         }),
 
