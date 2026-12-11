@@ -11,7 +11,7 @@
 - **学习笔记**：按课程记录，支持删除
 - **成就体系**：8 个成就，达成即解锁
 - **学习报告**：近 7 天时长、知识点分布、测验记录
-- **AI 助教**：接入通义千问，失败自动回退模拟回答
+- **AI 助教**：接入通义千问（默认 `qwen-plus`，失败自动降级 `qwen-flash`），真实作答并渲染 Markdown
 - **知识图谱**：React Flow 可视化知识点网络
 
 ## 技术栈
@@ -46,7 +46,8 @@ npm run lint       # ESLint
 | `REDIS_URL` | Redis 连接串（当前为 Mock） |
 | `JWT_SECRET` | JWT 签发密钥，生产环境务必替换 |
 | `JWT_EXPIRES_IN` | 令牌有效期，默认 `7d` |
-| `DASHSCOPE_API_KEY` | 阿里云百炼 API Key，未配置时 AI 接口回退模拟回答 |
+| `DASHSCOPE_API_KEY` | 阿里云百炼 API Key，未配置时走演示回答 |
+| `QWEN_MODEL` | 通义千问模型名，默认 `qwen-plus` |
 | `SMS_*` / `TENCENT_*` | 短信服务配置（当前为内存模拟） |
 
 ## 目录结构
