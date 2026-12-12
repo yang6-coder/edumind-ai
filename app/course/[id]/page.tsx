@@ -40,6 +40,13 @@ export default function CourseDetailPage() {
   const meta = courseMap[id];
   const course = courses.find((c) => c.id === id);
   const [draft, setDraft] = useState('');
+  const [tab, setTab] = useState('points');
+
+  // 支持 /course/2?tab=notes 直达指定页签
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    if (wanted === 'points' || wanted === 'quiz' || wanted === 'notes') setTab(wanted);
+  }, []);
 
   useEffect(() => {
     if (!meta) return;
@@ -259,6 +266,8 @@ export default function CourseDetailPage() {
 
       <Card style={{ borderRadius: 18 }}>
         <Tabs
+          activeKey={tab}
+          onChange={setTab}
           items={[
             { key: 'points', label: `知识点概览 (${meta.points.length})`, children: outlineTab },
             { key: 'quiz', label: '随堂测验', children: quizTab },

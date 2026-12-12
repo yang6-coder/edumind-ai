@@ -2,15 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Button, Card, Col, Empty, Progress, Row, Space, Tag, Typography, message } from 'antd';
+import { Button, Card, Col, Divider, Empty, Progress, Row, Space, Tag, Typography, message } from 'antd';
 import {
   ArrowLeftOutlined,
   BulbOutlined,
   CheckCircleFilled,
   CheckCircleOutlined,
+  FileTextOutlined,
   LeftOutlined,
   PlayCircleOutlined,
+  ReadOutlined,
   RightOutlined,
+  TrophyOutlined,
   UnorderedListOutlined,
 } from '@ant-design/icons';
 import { AppShell } from '../../components/AppShell';
@@ -33,10 +36,11 @@ export default function LearnPage() {
   const rawId = params?.id;
   const id = Array.isArray(rawId) ? rawId[0] : (rawId ?? '');
 
-  const { courses, mastered, toggleMastered, recordSession, unlockAchievement } = useLearningStore();
+  const { courses, mastered, notes, toggleMastered, recordSession, unlockAchievement } = useLearningStore();
   const meta = courseMap[id];
   const course = courses.find((c) => c.id === id);
   const masteredIds = mastered[id] ?? [];
+  const noteCount = notes.filter((n) => n.courseId === id).length;
 
   const [index, setIndex] = useState(0);
   const [running, setRunning] = useState(false);
@@ -156,6 +160,18 @@ export default function LearnPage() {
           status={course.progress >= 100 ? 'success' : 'active'}
           style={{ marginTop: 12 }}
         />
+        <Divider style={{ margin: '16px 0 12px' }} />
+        <Space wrap size="middle">
+          <Button icon={<TrophyOutlined />} onClick={() => router.push(`/quiz/${meta.id}`)}>
+            随堂测验（{meta.quiz.length} 题）
+          </Button>
+          <Button icon={<FileTextOutlined />} onClick={() => router.push(`/course/${meta.id}?tab=notes`)}>
+            我的笔记（{noteCount} 条）
+          </Button>
+          <Button type="text" icon={<ReadOutlined />} onClick={() => router.push(`/course/${meta.id}`)}>
+            课程详情
+          </Button>
+        </Space>
       </Card>
 
       <Row gutter={[16, 16]}>
